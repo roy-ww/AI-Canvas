@@ -1,16 +1,31 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { MindMapNode as MindMapNodeType } from '../../types/mindmap';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { MindMapNodeProps } from '../../types/mindmap';
 import { useMindMapStore } from '../../store/mindmapStore';
+import NodeToolbar from './NodeToolbar';
 
-interface MindMapNodeProps {
-  node: MindMapNodeType;
-  isSelected: boolean;
-  isEditing: boolean;
-  onStartEditing: () => void;
-  onStopEditing: () => void;
-  onMove: (x: number, y: number) => void;
-}
-
+/**
+ * MindMapNode 组件
+ * 
+ * 功能特性：
+ * - 渲染单个思维导图节点
+ * - 支持拖拽移动和双击编辑
+ * - 集成节点工具栏功能
+ * - 优化的样式和交互体验
+ * - 支持键盘快捷键操作
+ * 
+ * 使用示例：
+ * ```tsx
+ * <MindMapNode
+ *   node={node}
+ *   isSelected={selectedNodeId === node.id}
+ *   isEditing={isEditing && editingNodeId === node.id}
+ *   onStartEditing={() => startEditing(node.id)}
+ *   onStopEditing={stopEditing}
+ *   onMove={(x, y) => moveNode(node.id, x, y)}
+ *   interactive={true}
+ * />
+ * ```
+ */
 const MindMapNode: React.FC<MindMapNodeProps> = ({
   node,
   isSelected,
@@ -18,22 +33,27 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
   onStartEditing,
   onStopEditing,
   onMove,
+  onStyleChange,
+  interactive = true,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [localTitle, setLocalTitle] = useState(node.title);
   const [localContent, setLocalContent] = useState(node.content);
+  
   const nodeRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const contentTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   const { updateNode, addChildNode, deleteNode, toggleNodeCollapse } = useMindMapStore();
 
+  // 同步节点数据到本地状态
   useEffect(() => {
     setLocalTitle(node.title);
     setLocalContent(node.content);
   }, [node.title, node.content]);
 
+  // 编辑模式时自动聚焦
   useEffect(() => {
     if (isEditing && titleInputRef.current) {
       titleInputRef.current.focus();
@@ -41,8 +61,46 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
     }
   }, [isEditing]);
 
+  // 计算节点样式
+  const nodeStyle = useMemo((): React.CSSProperties => {
+    const baseStyle: React.CSSProperties = {
+      position: 'absolute',
+      left: node.x,
+      top: node.y,
+      width: node.width,
+      minHeight: node.height,
+      backgroundColor: node.style.backgroundColor,
+      border: `${node.style.borderWidth}px solid ${node.style.borderColor}`,
+      borderRadius: node.style.borderRadius,
+      padding: node.style.padding,
+      color: node.style.textColor,
+      fontSize: node.style.fontSize,
+      fontFamily: node.style.fontFamily,
+      cursor: isDragging ? 'grabbing' : (interactive ? 'grab' : 'default'),
+      userSelect: 'none',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      alignItems: 'center',
+      textAlign: 'center',
+      transition: isSelected ? 'none' : 'box-shadow 0.2s ease, transform 0.2s ease',
+      boxShadow: isSelected 
+        ? '0 0 0 2px #3b82f6, 0 4px 12px rgba(59, 130, 246, 0.3)' 
+        : '0 2px 4px rgba(0,0,0,0.1)',
+      zIndex: isSelected ? 10 : 1,
+    };
+
+    // 添加悬停效果
+    if (interactive && !isEditing) {
+      baseStyle.transform = isSelected ? 'scale(1.02)' : 'scale(1)';
+    }
+
+    return baseStyle;
+  }, [node, isSelected, isDragging, isEditing, interactive]);
+
+  // 拖拽处理
   const handleMouseDown = (e: React.MouseEvent) => {
-    if (isEditing) return;
+    if (!interactive || isEditing) return;
     
     setIsDragging(true);
     setDragStart({
@@ -75,10 +133,14 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
     }
   }, [isDragging, dragStart]);
 
+  // 双击编辑
   const handleDoubleClick = () => {
-    onStartEditing();
+    if (interactive) {
+      onStartEditing();
+    }
   };
 
+  // 键盘事件处理
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -88,20 +150,23 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
     }
   };
 
+  // 保存编辑
   const saveChanges = () => {
     updateNode(node.id, {
-      title: localTitle,
-      content: localContent,
+      title: localTitle.trim() || '未命名节点',
+      content: localContent.trim(),
     });
     onStopEditing();
   };
 
+  // 取消编辑
   const cancelEditing = () => {
     setLocalTitle(node.title);
     setLocalContent(node.content);
     onStopEditing();
   };
 
+  // 节点工具栏回调
   const handleAddChild = () => {
     addChildNode(node.id, '新节点', '');
   };
@@ -118,190 +183,193 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
     }
   };
 
-  const nodeStyle: React.CSSProperties = {
-    position: 'absolute',
-    left: node.x,
-    top: node.y,
-    width: node.width,
-    minHeight: node.height,
-    backgroundColor: node.style.backgroundColor,
-    border: `${node.style.borderWidth}px solid ${node.style.borderColor}`,
-    borderRadius: node.style.borderRadius,
-    padding: node.style.padding,
-    color: node.style.textColor,
-    fontSize: node.style.fontSize,
-    fontFamily: node.style.fontFamily,
-    cursor: isDragging ? 'grabbing' : 'grab',
-    userSelect: 'none',
-    boxShadow: isSelected ? '0 0 0 2px #3b82f6' : '0 2px 4px rgba(0,0,0,0.1)',
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'center',
-    alignItems: 'center',
-    textAlign: 'center',
-    transition: 'box-shadow 0.2s ease',
-  };
-
   return (
     <div
       ref={nodeRef}
       style={nodeStyle}
       onMouseDown={handleMouseDown}
       onDoubleClick={handleDoubleClick}
-      className="mind-map-node"
+      className={`mind-map-node ${isSelected ? 'selected' : ''} ${isEditing ? 'editing' : ''}`}
     >
       {/* 节点工具栏 */}
-      {isSelected && !isEditing && (
-        <div
-          style={{
-            position: 'absolute',
-            top: -40,
-            left: 0,
-            display: 'flex',
-            gap: '4px',
-            backgroundColor: '#ffffff',
-            border: '1px solid #e5e7eb',
-            borderRadius: '6px',
-            padding: '4px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-          }}
-        >
-          <button
-            onClick={handleAddChild}
-            style={{
-              padding: '4px 8px',
-              fontSize: '12px',
-              backgroundColor: '#10b981',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-            }}
-            title="添加子节点"
-          >
-            +
-          </button>
-          {node.level > 0 && (
-            <button
-              onClick={handleDelete}
-              style={{
-                padding: '4px 8px',
-                fontSize: '12px',
-                backgroundColor: '#ef4444',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
-              title="删除节点"
-            >
-              ×
-            </button>
-          )}
-          {node.children.length > 0 && (
-            <button
-              onClick={handleToggleCollapse}
-              style={{
-                padding: '4px 8px',
-                fontSize: '12px',
-                backgroundColor: '#6b7280',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
-              title={node.collapsed ? '展开' : '折叠'}
-            >
-              {node.collapsed ? '▶' : '▼'}
-            </button>
-          )}
-        </div>
-      )}
+      <NodeToolbar
+        node={node}
+        visible={isSelected && !isEditing && interactive}
+        onAddChild={handleAddChild}
+        onDelete={handleDelete}
+        onToggleCollapse={handleToggleCollapse}
+        onStyleChange={onStyleChange}
+      />
 
       {/* 节点内容 */}
       {isEditing ? (
-        <div style={{ width: '100%', height: '100%' }}>
-          <input
-            ref={titleInputRef}
-            type="text"
-            value={localTitle}
-            onChange={(e) => setLocalTitle(e.target.value)}
-            onKeyDown={handleKeyDown}
-            style={{
-              width: '100%',
-              marginBottom: '8px',
-              padding: '4px',
-              border: '1px solid #d1d5db',
-              borderRadius: '4px',
-              fontSize: node.style.fontSize,
-              fontFamily: node.style.fontFamily,
-              backgroundColor: 'transparent',
-              color: node.style.textColor,
-              outline: 'none',
-            }}
-            placeholder="节点标题"
-          />
-          <textarea
-            ref={contentTextareaRef}
-            value={localContent}
-            onChange={(e) => setLocalContent(e.target.value)}
-            onKeyDown={handleKeyDown}
-            style={{
-              width: '100%',
-              minHeight: '40px',
-              padding: '4px',
-              border: '1px solid #d1d5db',
-              borderRadius: '4px',
-              fontSize: node.style.fontSize - 2,
-              fontFamily: node.style.fontFamily,
-              backgroundColor: 'transparent',
-              color: node.style.textColor,
-              outline: 'none',
-              resize: 'none',
-            }}
-            placeholder="节点内容"
-          />
-          <div style={{ marginTop: '8px', display: 'flex', gap: '4px', justifyContent: 'center' }}>
-            <button
-              onClick={saveChanges}
-              style={{
-                padding: '4px 8px',
-                fontSize: '12px',
-                backgroundColor: '#10b981',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
-            >
-              保存
-            </button>
-            <button
-              onClick={cancelEditing}
-              style={{
-                padding: '4px 8px',
-                fontSize: '12px',
-                backgroundColor: '#6b7280',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
-            >
-              取消
-            </button>
-          </div>
-        </div>
+        <NodeEditor
+          title={localTitle}
+          content={localContent}
+          onTitleChange={setLocalTitle}
+          onContentChange={setLocalContent}
+          onSave={saveChanges}
+          onCancel={cancelEditing}
+          onKeyDown={handleKeyDown}
+          titleRef={titleInputRef}
+          contentRef={contentTextareaRef}
+          style={node.style}
+        />
       ) : (
-        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontWeight: 'bold', marginBottom: node.content ? '4px' : '0' }}>
-            {node.title}
-          </div>
-          {node.content && (
-            <div style={{ fontSize: node.style.fontSize - 2, opacity: 0.8 }}>
-              {node.content}
-            </div>
-          )}
+        <NodeContent
+          title={node.title}
+          content={node.content}
+          style={node.style}
+        />
+      )}
+    </div>
+  );
+};
+
+/**
+ * 节点编辑器子组件
+ */
+interface NodeEditorProps {
+  title: string;
+  content: string;
+  onTitleChange: (title: string) => void;
+  onContentChange: (content: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+  titleRef: React.RefObject<HTMLInputElement>;
+  contentRef: React.RefObject<HTMLTextAreaElement>;
+  style: any;
+}
+
+const NodeEditor: React.FC<NodeEditorProps> = ({
+  title,
+  content,
+  onTitleChange,
+  onContentChange,
+  onSave,
+  onCancel,
+  onKeyDown,
+  titleRef,
+  contentRef,
+  style,
+}) => {
+  const inputStyle: React.CSSProperties = {
+    width: '100%',
+    marginBottom: '8px',
+    padding: '4px',
+    border: '1px solid #d1d5db',
+    borderRadius: '4px',
+    fontSize: style.fontSize,
+    fontFamily: style.fontFamily,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    color: '#1f2937',
+    outline: 'none',
+  };
+
+  const textareaStyle: React.CSSProperties = {
+    ...inputStyle,
+    minHeight: '40px',
+    fontSize: style.fontSize - 2,
+    resize: 'none',
+    marginBottom: '8px',
+  };
+
+  const buttonContainerStyle: React.CSSProperties = {
+    display: 'flex',
+    gap: '4px',
+    justifyContent: 'center',
+  };
+
+  const buttonStyle: React.CSSProperties = {
+    padding: '4px 8px',
+    fontSize: '12px',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontWeight: '500',
+  };
+
+  return (
+    <div style={{ width: '100%', height: '100%' }}>
+      <input
+        ref={titleRef}
+        type="text"
+        value={title}
+        onChange={(e) => onTitleChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        style={inputStyle}
+        placeholder="节点标题"
+      />
+      <textarea
+        ref={contentRef}
+        value={content}
+        onChange={(e) => onContentChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        style={textareaStyle}
+        placeholder="节点内容（可选）"
+      />
+      <div style={buttonContainerStyle}>
+        <button
+          onClick={onSave}
+          style={{
+            ...buttonStyle,
+            backgroundColor: '#10b981',
+            color: 'white',
+          }}
+        >
+          保存
+        </button>
+        <button
+          onClick={onCancel}
+          style={{
+            ...buttonStyle,
+            backgroundColor: '#6b7280',
+            color: 'white',
+          }}
+        >
+          取消
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 节点内容显示子组件
+ */
+interface NodeContentProps {
+  title: string;
+  content: string;
+  style: any;
+}
+
+const NodeContent: React.FC<NodeContentProps> = ({ title, content, style }) => {
+  return (
+    <div style={{ 
+      width: '100%', 
+      height: '100%', 
+      display: 'flex', 
+      flexDirection: 'column', 
+      justifyContent: 'center',
+      alignItems: 'center',
+    }}>
+      <div style={{ 
+        fontWeight: 'bold', 
+        marginBottom: content ? '4px' : '0',
+        wordBreak: 'break-word',
+        hyphens: 'auto',
+      }}>
+        {title || '未命名节点'}
+      </div>
+      {content && (
+        <div style={{ 
+          fontSize: style.fontSize - 2, 
+          opacity: 0.8,
+          wordBreak: 'break-word',
+          hyphens: 'auto',
+        }}>
+          {content}
         </div>
       )}
     </div>

@@ -1,20 +1,45 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
 import { useMindMapStore } from '../../store/mindmapStore';
+import { MindMapCanvasProps, CanvasEvent, Point2D } from '../../types/mindmap';
 import MindMapNode from './MindMapNode';
 import ConnectionLine from './ConnectionLine';
+import CanvasGrid from './CanvasGrid';
+import ViewportController from './ViewportController';
 
-interface MindMapCanvasProps {
-  width?: number;
-  height?: number;
-}
-
+/**
+ * MindMapCanvas 组件
+ * 
+ * 功能特性：
+ * - 提供画布容器和视口管理
+ * - 处理全局事件（鼠标拖拽、缩放、键盘快捷键）
+ * - 管理节点和连接线的渲染
+ * - 协调子组件间的交互
+ * - 集成网格背景和视口控制器
+ * 
+ * 使用示例：
+ * ```tsx
+ * <MindMapCanvas
+ *   width={1200}
+ *   height={800}
+ *   showGrid={true}
+ *   onNodeSelect={handleNodeSelect}
+ *   onNodeEdit={handleNodeEdit}
+ *   onCanvasEvent={handleCanvasEvent}
+ * />
+ * ```
+ */
 const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
   width = 1200,
   height = 800,
+  showGrid = true,
+  onNodeSelect,
+  onNodeEdit,
+  onCanvasEvent,
 }) => {
   const canvasRef = useRef<HTMLDivElement>(null);
   const [isPanning, setIsPanning] = useState(false);
-  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const [panStart, setPanStart] = useState<Point2D>({ x: 0, y: 0 });
+  const [lastTouchDistance, setLastTouchDistance] = useState<number>(0);
 
   const {
     mindMapData,
@@ -29,8 +54,29 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
     moveNode,
   } = useMindMapStore();
 
-  // 处理画布平移
-  const handleMouseDown = (e: React.MouseEvent) => {
+  // 获取可见的节点（考虑折叠状态）
+  const visibleData = useMemo(() => {
+    if (!mindMapData) return { nodeIds: [], connections: [] };
+    
+    const visibleNodeIds: string[] = [];
+    const traverse = (nodeId: string) => {
+      visibleNodeIds.push(nodeId);
+      const node = mindMapData.nodes[nodeId];
+      if (node && !node.collapsed) {
+        node.children.forEach(traverse);
+      }
+    };
+    traverse(mindMapData.rootNodeId);
+    
+    const visibleConnections = Object.values(mindMapData.connections).filter(
+      conn => visibleNodeIds.includes(conn.fromNodeId) && visibleNodeIds.includes(conn.toNodeId)
+    );
+    
+    return { nodeIds: visibleNodeIds, connections: visibleConnections };
+  }, [mindMapData]);
+
+  // 画布平移处理
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
     if (e.target === canvasRef.current) {
       setIsPanning(true);
       setPanStart({
@@ -38,28 +84,81 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
         y: e.clientY - viewport.y,
       });
     }
-  };
+  }, [viewport.x, viewport.y]);
 
-  const handleMouseMove = (e: MouseEvent) => {
+  const handleMouseMove = useCallback((e: MouseEvent) => {
     if (isPanning) {
-      updateViewport({
+      const newViewport = {
         x: e.clientX - panStart.x,
         y: e.clientY - panStart.y,
+      };
+      updateViewport(newViewport);
+      
+      onCanvasEvent?.({
+        type: 'pan',
+        delta: { x: newViewport.x - viewport.x, y: newViewport.y - viewport.y }
       });
     }
-  };
+  }, [isPanning, panStart, updateViewport, onCanvasEvent, viewport.x, viewport.y]);
 
-  const handleMouseUp = () => {
+  const handleMouseUp = useCallback(() => {
     setIsPanning(false);
-  };
+  }, []);
 
-  const handleWheel = (e: React.WheelEvent) => {
+  // 缩放处理
+  const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
     const deltaZoom = e.deltaY > 0 ? -0.1 : 0.1;
     const newZoom = Math.max(0.1, Math.min(3, viewport.zoom + deltaZoom));
+    
+    // 计算缩放中心点
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const centerX = rect ? e.clientX - rect.left : width / 2;
+    const centerY = rect ? e.clientY - rect.top : height / 2;
+    
     updateViewport({ zoom: newZoom });
-  };
+    
+    onCanvasEvent?.({
+      type: 'zoom',
+      factor: newZoom,
+      center: { x: centerX, y: centerY }
+    });
+  }, [viewport.zoom, updateViewport, onCanvasEvent, width, height]);
 
+  // 触摸设备支持
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const distance = Math.sqrt(
+        Math.pow(touch2.clientX - touch1.clientX, 2) +
+        Math.pow(touch2.clientY - touch1.clientY, 2)
+      );
+      setLastTouchDistance(distance);
+    }
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const touch1 = e.touches[0];
+      const touch2 = e.touches[1];
+      const distance = Math.sqrt(
+        Math.pow(touch2.clientX - touch1.clientX, 2) +
+        Math.pow(touch2.clientY - touch1.clientY, 2)
+      );
+      
+      if (lastTouchDistance > 0) {
+        const scale = distance / lastTouchDistance;
+        const newZoom = Math.max(0.1, Math.min(3, viewport.zoom * scale));
+        updateViewport({ zoom: newZoom });
+      }
+      
+      setLastTouchDistance(distance);
+    }
+  }, [lastTouchDistance, viewport.zoom, updateViewport]);
+
+  // 鼠标事件监听
   useEffect(() => {
     if (isPanning) {
       document.addEventListener('mousemove', handleMouseMove);
@@ -69,34 +168,85 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
         document.removeEventListener('mouseup', handleMouseUp);
       };
     }
-  }, [isPanning, panStart]);
+  }, [isPanning, handleMouseMove, handleMouseUp]);
 
   // 点击空白处取消选择
-  const handleCanvasClick = (e: React.MouseEvent) => {
+  const handleCanvasClick = useCallback((e: React.MouseEvent) => {
     if (e.target === canvasRef.current) {
       selectNode(null);
       if (isEditing) {
         stopEditing();
       }
+      
+      onCanvasEvent?.({
+        type: 'background-click',
+        position: { x: e.clientX, y: e.clientY }
+      });
     }
-  };
+  }, [selectNode, isEditing, stopEditing, onCanvasEvent]);
 
   // 键盘事件处理
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (isEditing) {
-          stopEditing();
-        } else {
+      // 防止在编辑模式下触发快捷键
+      if (isEditing) return;
+      
+      switch (e.key) {
+        case 'Escape':
           selectNode(null);
-        }
+          break;
+        case '0':
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            updateViewport({ x: 0, y: 0, zoom: 1 });
+            onCanvasEvent?.({ type: 'reset-viewport' });
+          }
+          break;
+        case '=':
+        case '+':
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            const newZoom = Math.min(3, viewport.zoom + 0.2);
+            updateViewport({ zoom: newZoom });
+          }
+          break;
+        case '-':
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            const newZoom = Math.max(0.1, viewport.zoom - 0.2);
+            updateViewport({ zoom: newZoom });
+          }
+          break;
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isEditing, stopEditing, selectNode]);
+  }, [isEditing, selectNode, updateViewport, viewport.zoom, onCanvasEvent]);
 
+  // 节点选择处理
+  const handleNodeSelect = useCallback((nodeId: string | null) => {
+    selectNode(nodeId);
+    onNodeSelect?.(nodeId);
+  }, [selectNode, onNodeSelect]);
+
+  // 节点编辑处理
+  const handleNodeEdit = useCallback((nodeId: string) => {
+    selectNode(nodeId);
+    startEditing(nodeId);
+    onNodeEdit?.(nodeId);
+  }, [selectNode, startEditing, onNodeEdit]);
+
+  // 视口控制处理
+  const handleViewportChange = useCallback((newViewport: Partial<typeof viewport>) => {
+    updateViewport(newViewport);
+    
+    if (newViewport.x === 0 && newViewport.y === 0 && newViewport.zoom === 1) {
+      onCanvasEvent?.({ type: 'reset-viewport' });
+    }
+  }, [updateViewport, onCanvasEvent]);
+
+  // 无数据状态
   if (!mindMapData) {
     return (
       <div
@@ -119,69 +269,48 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
     );
   }
 
-  // 获取可见的节点（考虑折叠状态）
-  const getVisibleNodes = () => {
-    const visibleNodes: string[] = [];
-    const traverse = (nodeId: string) => {
-      visibleNodes.push(nodeId);
-      const node = mindMapData.nodes[nodeId];
-      if (node && !node.collapsed) {
-        node.children.forEach(traverse);
-      }
-    };
-    traverse(mindMapData.rootNodeId);
-    return visibleNodes;
+  const canvasStyle: React.CSSProperties = {
+    width,
+    height,
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: '#000000',
+    border: '1px solid #333333',
+    borderRadius: '8px',
+    cursor: isPanning ? 'grabbing' : 'grab',
+    touchAction: 'none', // 防止触摸设备的默认行为
   };
 
-  const visibleNodeIds = getVisibleNodes();
-  const visibleConnections = Object.values(mindMapData.connections).filter(
-    conn => visibleNodeIds.includes(conn.fromNodeId) && visibleNodeIds.includes(conn.toNodeId)
-  );
+  const contentStyle: React.CSSProperties = {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
+    transformOrigin: '0 0',
+  };
 
   return (
     <div
       ref={canvasRef}
-      style={{
-        width,
-        height,
-        position: 'relative',
-        overflow: 'hidden',
-        backgroundColor: '#000000',
-        border: '1px solid #333333',
-        borderRadius: '8px',
-        cursor: isPanning ? 'grabbing' : 'grab',
-      }}
+      style={canvasStyle}
       onMouseDown={handleMouseDown}
       onClick={handleCanvasClick}
       onWheel={handleWheel}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      className="mind-map-canvas"
     >
       {/* 网格背景 */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          backgroundImage: `
-            radial-gradient(circle, #ffffff 1px, transparent 1px)
-          `,
-          backgroundSize: '20px 20px',
-          backgroundPosition: `${viewport.x % 20}px ${viewport.y % 20}px`,
-          opacity: 0.5,
-        }}
+      <CanvasGrid
+        size={20}
+        viewport={viewport}
+        visible={showGrid}
+        color="#ffffff"
+        opacity={0.1}
       />
 
       {/* 画布内容容器 */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
-          transformOrigin: '0 0',
-        }}
-      >
+      <div style={contentStyle}>
         {/* SVG 连接线 */}
         <svg
           style={{
@@ -194,7 +323,7 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
             zIndex: 1,
           }}
         >
-          {visibleConnections.map((connection) => {
+          {visibleData.connections.map((connection) => {
             const fromNode = mindMapData.nodes[connection.fromNodeId];
             const toNode = mindMapData.nodes[connection.toNodeId];
             if (!fromNode || !toNode) return null;
@@ -205,6 +334,8 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
                 connection={connection}
                 fromNode={fromNode}
                 toNode={toNode}
+                animated={false}
+                interactive={false}
               />
             );
           })}
@@ -212,7 +343,7 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
 
         {/* 节点层 */}
         <div style={{ position: 'relative', zIndex: 2 }}>
-          {visibleNodeIds.map((nodeId) => {
+          {visibleData.nodeIds.map((nodeId) => {
             const node = mindMapData.nodes[nodeId];
             if (!node) return null;
 
@@ -222,84 +353,22 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
                 node={node}
                 isSelected={selectedNodeId === node.id}
                 isEditing={isEditing && editingNodeId === node.id}
-                onStartEditing={() => {
-                  selectNode(node.id);
-                  startEditing(node.id);
-                }}
+                onStartEditing={() => handleNodeEdit(node.id)}
                 onStopEditing={stopEditing}
                 onMove={(x, y) => moveNode(node.id, x, y)}
+                interactive={true}
               />
             );
           })}
         </div>
       </div>
 
-      {/* 工具栏 */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 16,
-          right: 16,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          backgroundColor: '#ffffff',
-          border: '1px solid #e5e7eb',
-          borderRadius: '8px',
-          padding: '8px',
-          boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-          zIndex: 10,
-        }}
-      >
-        <button
-          onClick={() => updateViewport({ x: 0, y: 0, zoom: 1 })}
-          style={{
-            padding: '8px 12px',
-            fontSize: '12px',
-            backgroundColor: '#f3f4f6',
-            border: '1px solid #d1d5db',
-            borderRadius: '6px',
-            cursor: 'pointer',
-          }}
-          title="重置视图"
-        >
-          重置视图
-        </button>
-        
-        <div style={{ fontSize: '12px', color: '#6b7280', textAlign: 'center' }}>
-          缩放: {Math.round(viewport.zoom * 100)}%
-        </div>
-        
-        <button
-          onClick={() => updateViewport({ zoom: Math.min(3, viewport.zoom + 0.2) })}
-          style={{
-            padding: '4px 8px',
-            fontSize: '14px',
-            backgroundColor: '#f3f4f6',
-            border: '1px solid #d1d5db',
-            borderRadius: '4px',
-            cursor: 'pointer',
-          }}
-          title="放大"
-        >
-          +
-        </button>
-        
-        <button
-          onClick={() => updateViewport({ zoom: Math.max(0.1, viewport.zoom - 0.2) })}
-          style={{
-            padding: '4px 8px',
-            fontSize: '14px',
-            backgroundColor: '#f3f4f6',
-            border: '1px solid #d1d5db',
-            borderRadius: '4px',
-            cursor: 'pointer',
-          }}
-          title="缩小"
-        >
-          -
-        </button>
-      </div>
+      {/* 视口控制器 */}
+      <ViewportController
+        viewport={viewport}
+        onViewportChange={handleViewportChange}
+        bounds={{ minZoom: 0.1, maxZoom: 3 }}
+      />
 
       {/* 提示信息 */}
       <div
@@ -314,12 +383,14 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
           borderRadius: '6px',
           border: '1px solid #e5e7eb',
           boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
+          maxWidth: '280px',
         }}
       >
         <div>• 双击节点编辑内容</div>
         <div>• 拖拽节点移动位置</div>
         <div>• 点击工具栏按钮操作节点</div>
         <div>• 滚轮缩放，拖拽画布平移</div>
+        <div>• Ctrl+0 重置视图，Ctrl+/- 缩放</div>
       </div>
     </div>
   );
