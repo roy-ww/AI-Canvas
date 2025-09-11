@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>风险思维导图</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<style type="text/tailwindcss">
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #000000;
+            color: #d1d5db;
+        }
+        .mind-map-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 200px);
+        }
+        .mind-map {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .node {
+            background-color: #1a1a1a;
+            border-radius: 1rem;
+            padding: 1rem 1.5rem;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.5), 0px 10px 20px rgba(0, 0, 0, 0.2);
+            border: 1px solid #333;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            width: 260px;
+        }
+        .node:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 6px 8px rgba(0, 0, 0, 0.6), 0px 12px 24px rgba(0, 0, 0, 0.3);
+            border-color: #4f46e5;
+        }
+        .node-title {
+            font-weight: 500;
+            font-size: 1rem;
+            color: #e5e7eb;
+            margin-bottom: 0.25rem;
+        }
+        .node-description {
+            font-size: 0.875rem;
+            color: #9ca3af;
+        }
+        .node-toggle {
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #374151;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgb(0 0 0 / 0.1);
+            color: #d1d5db;
+            display: none;}
+        .branch {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 60px;
+            margin: 0 50px;
+        }
+        .line {
+            position: absolute;
+            background-color: #4b5563;
+            z-index: -1;
+        }
+        .sub-branch {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            position: relative;
+        }
+        .sub-branch::before {
+            content: '';
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            width: 2px;
+            height: 30px;
+            background-color: #4b5563;
+            transform: translateX(-50%);
+        }
+        .main-node {
+            position: relative;
+            background-color: #1a1a1a;
+            border-radius: 1rem;
+            padding: 1.5rem 2rem;
+            border: 1px solid #4f46e5;
+            box-shadow: 0 0 25px rgba(79, 70, 229, 0.4);
+        }
+        .main-node-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #c7d2fe;
+            text-align: center;
+        }
+        .main-line-right {
+            position: absolute;
+            top: 50%;
+            left: 100%;
+            height: 2px;
+            width: 50px;
+            background-color: #4b5563;
+            transform: translateY(-50%);
+        }
+        .main-line-left {
+            position: absolute;
+            top: 50%;
+            right: 100%;
+            height: 2px;
+            width: 50px;
+            background-color: #4b5563;
+            transform: translateY(-50%);
+        }
+        .category-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 0.75rem;
+        }
+    </style>
+</head>
+<body class="p-8">
+<header class="flex justify-between items-center mb-16">
+<h1 class="text-3xl font-bold text-gray-100">项目合规性风险</h1>
+<div class="flex items-center space-x-4">
+<div class="relative">
+<span class="material-icons absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">search</span>
+<input class="pl-12 pr-4 py-2.5 border border-gray-700 bg-gray-900 text-gray-300 rounded-full w-72 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition placeholder:text-gray-500" placeholder="搜索..." type="text"/>
+</div>
+<button class="bg-gray-900 border border-gray-700 text-gray-300 font-semibold py-2.5 px-6 rounded-full flex items-center hover:bg-gray-800 transition">
+<span class="material-icons mr-2 text-xl">tune</span>
+                筛选
+            </button>
+</div>
+</header>
+<div class="mind-map-container">
+<div class="mind-map">
+<div class="branch">
+<div class="node relative">
+<div class="flex items-start">
+<span class="category-dot mt-1.5" style="background-color: #ef4444;"></span>
+<div>
+<h3 class="node-title">数据隐私与安全</h3>
+<p class="node-description">涉及用户数据收集、存储和使用</p>
+</div>
+</div>
+</div>
+<div class="node relative">
+<div class="flex items-start">
+<span class="category-dot mt-1.5" style="background-color: #f97316;"></span>
+<div>
+<h3 class="node-title">知识产权</h3>
+<p class="node-description">确保不侵犯专利、商标、版权</p>
+</div>
+</div>
+</div>
+<div class="node relative">
+<div class="flex items-start">
+<span class="category-dot mt-1.5" style="background-color: #eab308;"></span>
+<div>
+<h3 class="node-title">消费者保护</h3>
+<p class="node-description">广告、营销和产品责任的合规</p>
+</div>
+</div>
+</div>
+</div>
+<div class="node main-node" style="width: 320px;">
+<h2 class="main-node-title">项目潜在合规性风险</h2>
+<div class="main-line-left"></div>
+<div class="main-line-right"></div>
+</div>
+<div class="branch">
+<div class="node relative">
+<div class="flex items-start">
+<span class="category-dot mt-1.5" style="background-color: #22c55e;"></span>
+<div>
+<h3 class="node-title">反垄断与竞争</h3>
+<p class="node-description">避免价格垄断和市场分割</p>
+</div>
+</div>
+</div>
+<div class="node relative">
+<div class="flex items-start">
+<span class="category-dot mt-1.5" style="background-color: #3b82f6;"></span>
+<div>
+<h3 class="node-title">金融与税务</h3>
+<p class="node-description">资金流动和税务申报的合规性</p>
+</div>
+</div>
+</div>
+<div class="node relative">
+<div class="flex items-start">
+<span class="category-dot mt-1.5" style="background-color: #8b5cf6;"></span>
+<div>
+<h3 class="node-title">环境、社会与治理 (ESG)</h3>
+<p class="node-description">项目的环境和社会影响</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="fixed bottom-8 right-8 flex space-x-3">
+<button class="bg-gray-800 p-3 rounded-full shadow-lg text-gray-400 hover:bg-gray-700 hover:text-white transition"><span class="material-icons">zoom_in</span></button>
+<button class="bg-gray-800 p-3 rounded-full shadow-lg text-gray-400 hover:bg-gray-700 hover:text-white transition"><span class="material-icons">zoom_out</span></button>
+<button class="bg-gray-800 p-3 rounded-full shadow-lg text-gray-400 hover:bg-gray-700 hover:text-white transition"><span class="material-icons">fullscreen</span></button>
+</div>
+</body></html>

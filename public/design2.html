@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>风险思维导图</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<style type="text/tailwindcss">
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #000000;
+            color: #d1d5db;
+        }
+        .mind-map-container {
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            min-height: calc(100vh - 200px);
+            padding: 2rem;
+            overflow-x: auto;
+        }
+        .mind-map {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        .node {
+            background-color: #1a1a1a;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.5), 0px 10px 20px rgba(0, 0, 0, 0.2);
+            border: 1px solid #333;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            width: 320px;
+            flex-shrink: 0;
+        }
+        .node:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 6px 8px rgba(0, 0, 0, 0.6), 0px 12px 24px rgba(0, 0, 0, 0.3);
+            border-color: #4f46e5;
+        }
+        .node-title {
+            font-weight: 700;
+            font-size: 1.125rem;
+            color: #e5e7eb;
+            margin-bottom: 0.75rem;
+        }
+        .node-description {
+            font-size: 0.875rem;
+            color: #9ca3af;
+            line-height: 1.6;
+        }
+        .branch-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            margin-left: 100px;
+            position: relative;
+        }
+        .branch-container::before {
+             content: '';
+             position: absolute;
+             top: 50%;
+             left: -50px;
+             width: 50px;
+             height: 2px;
+             background-color: #4b5563;
+             transform: translateY(-50%);
+        }
+        .node-wrapper {
+            display: flex;
+            align-items: center;
+            margin: 20px 0;
+            position: relative;
+        }
+        .node-wrapper::before {
+            content: '';
+            position: absolute;
+            left: -50px;
+            top: 50%;
+            width: 50px;
+            height: 2px;
+            background-color: #4b5563;
+            transform: translateY(-50%);
+        }
+        .branch-container > .node-wrapper:first-child::after {
+            content:'';
+            position: absolute;
+            left: -50px;
+            top: -50%;
+            bottom: 50%;
+            width: 2px;
+            background-color: #4b5563;
+        }
+        .branch-container > .node-wrapper:last-child::after {
+            content:'';
+            position: absolute;
+            left: -50px;
+            top: 50%;
+            bottom: -50%;
+            width: 2px;
+            background-color: #4b5563;
+        }
+         .branch-container > .node-wrapper:not(:first-child):not(:last-child)::after {
+            content:'';
+            position: absolute;
+            left: -50px;
+            top: -50%;
+            bottom: -50%;
+            width: 2px;
+            background-color: #4b5563;
+        }
+         .branch-container > .node-wrapper:only-child::after {
+             display: none;
+         }
+        .main-node {
+            position: relative;
+            background-color: #1a1a1a;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            border: 1px solid #4f46e5;
+            box-shadow: 0 0 25px rgba(79, 70, 229, 0.4);
+            width: 360px;
+        }
+        .main-node::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 100%;
+            width: 50px;
+            height: 2px;
+            background-color: #4b5563;
+            transform: translateY(-50%);
+        }
+    </style>
+</head>
+<body class="p-8">
+<header class="flex justify-between items-center mb-16">
+<h1 class="text-3xl font-bold text-gray-100">项目合规性风险</h1>
+<div class="flex items-center space-x-4">
+<div class="relative">
+<span class="material-icons absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">search</span>
+<input class="pl-12 pr-4 py-2.5 border border-gray-700 bg-gray-900 text-gray-300 rounded-full w-72 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition placeholder:text-gray-500" placeholder="搜索..." type="text"/>
+</div>
+<button class="bg-gray-900 border border-gray-700 text-gray-300 font-semibold py-2.5 px-6 rounded-full flex items-center hover:bg-gray-800 transition">
+<span class="material-icons mr-2 text-xl">tune</span>
+                筛选
+            </button>
+</div>
+</header>
+<div class="mind-map-container">
+<div class="mind-map">
+<div class="node main-node">
+<h2 class="node-title">企业合规性风险概览</h2>
+<p class="node-description">企业在日常运营中面临着多重合规性风险，这些风险源于法律法规、行业标准、内部政策以及社会期望的不断变化。未能有效识别、评估和管理这些风险，可能导致严重的法律后果，包括罚款、诉讼、业务中断，甚至损害企业声誉。本思维导图旨在提供一个全面的框架，帮助企业系统性地梳理和应对各类潜在的合规性挑战，确保业务持续、健康发展。</p>
+</div>
+<div class="branch-container">
+<div class="node-wrapper">
+<div class="node">
+<h3 class="node-title">劳动与雇佣合规风险</h3>
+<p class="node-description">劳动与雇佣合规风险主要涉及员工招聘、合同管理、薪酬福利、工作时间、职业健康安全以及员工离职等环节。例如，不当的招聘流程可能引发歧视纠纷；劳动合同条款不清或不符合法律规定可能导致劳动争议；加班费支付不规范、社保公积金缴纳不足等问题则会引发严重的经济处罚和员工集体诉讼。企业需建立健全的劳动管理制度，定期审查合规性，以避免潜在的法律风险。</p>
+</div>
+</div>
+<div class="node-wrapper">
+<div class="node">
+<h3 class="node-title">知识产权风险</h3>
+<p class="node-description">知识产权风险涵盖专利、商标、著作权、商业秘密等多个方面。企业可能面临知识产权侵权风险（例如，未经授权使用他人的专利或商标），也可能因内部知识产权保护不力导致商业秘密泄露。此外，在产品研发、市场推广和品牌建设过程中，若不重视知识产权的申请与维护，则可能丧失核心竞争力。有效管理知识产权，不仅能保护企业创新成果，还能规避侵权风险，提升市场竞争力。</p>
+</div>
+</div>
+<div class="node-wrapper">
+<div class="node">
+<h3 class="node-title">数据隐私与安全风险</h3>
+<p class="node-description">随着数字化转型加速，数据已成为企业的核心资产，相关风险也日益突出。这包括违反《网络安全法》、《数据安全法》、《个人信息保护法》等法律法规的风险，如非法收集个人信息、数据泄露、数据滥用等。未能建立完善的数据安全管理体系，可能导致巨额罚款、业务暂停，并严重损害消费者信任和品牌形象。企业必须采取技术和管理措施，确保数据处理活动合法合规。</p>
+</div>
+</div>
+<div class="node-wrapper">
+<div class="node">
+<h3 class="node-title">反腐败与反商业贿赂风险</h3>
+<p class="node-description">反腐败与反商业贿赂是全球企业合规的重点。风险点包括向政府官员、商业伙伴或其代理人提供不当利益，以获取商业机会或竞争优势。这类行为不仅违反了国内的《反不正当竞争法》和《刑法》，也可能触犯美国的《反海外腐败法》（FCPA）等域外法律。企业需建立严格的内部反腐败政策、开展员工培训、并对高风险业务环节进行监控，以防范法律制裁和声誉损失。</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="fixed bottom-8 right-8 flex space-x-3">
+<button class="bg-gray-800 p-3 rounded-full shadow-lg text-gray-400 hover:bg-gray-700 hover:text-white transition"><span class="material-icons">zoom_in</span></button>
+<button class="bg-gray-800 p-3 rounded-full shadow-lg text-gray-400 hover:bg-gray-700 hover:text-white transition"><span class="material-icons">zoom_out</span></button>
+<button class="bg-gray-800 p-3 rounded-full shadow-lg text-gray-400 hover:bg-gray-700 hover:text-white transition"><span class="material-icons">fullscreen</span></button>
+</div>
+
+</body></html>
