@@ -14,27 +14,50 @@
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background-color: #000000;
-            padding: 20px;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
         }
         
         .container {
-            max-width: 1200px;
-            margin: 0 auto;
+            width: 100%;
+            height: 100%;
+            position: relative;
         }
         
         h1 {
-            text-align: center;
+            position: absolute;
+            top: 10px;
+            left: 20px;
             color: #ffffff;
-            margin-bottom: 20px;
+            margin: 0;
+            font-size: 20px;
+            z-index: 10;
         }
         
         .toolbar {
-            background: #1a1a1a;
-            padding: 16px;
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            background: rgba(26, 26, 26, 0.8);
+            padding: 12px;
             border-radius: 8px;
-            margin-bottom: 16px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.3);
             border: 1px solid #333333;
+            z-index: 100;
+            -webkit-backdrop-filter: blur(5px);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .zoom-controls {
+            display: flex;
+            gap: 5px;
+            margin-left: 10px;
         }
         
         .toolbar button {
@@ -58,11 +81,14 @@
         }
         
         .canvas-container {
-            position: relative;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             background: #000000;
-            border: 1px solid #333333;
-            border-radius: 8px;
             overflow: hidden;
+            cursor: grab;
         }
         
         #mindmap-canvas {
@@ -75,40 +101,70 @@
         
         .node {
             position: absolute;
-            background: #2a2a2a;
+            background-color: #1a1a1a;
             color: white;
-            padding: 12px;
-            border-radius: 8px;
-            border: 2px solid #444444;
-            cursor: move;
+            border-radius: 1rem;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.5), 0px 10px 20px rgba(0, 0, 0, 0.2);
+            border: 1px solid #333;
+            cursor: default;
+            -webkit-user-select: none;
             user-select: none;
-            min-width: 120px;
-            text-align: center;
-            font-size: 14px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            width: 320px; /* 固定宽度 */
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .node:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 6px 8px rgba(0, 0, 0, 0.6), 0px 12px 24px rgba(0, 0, 0, 0.3);
+            border-color: #4f46e5;
         }
         
         .node.selected {
-            box-shadow: 0 0 0 2px #ffffff;
+            box-shadow: 0 0 0 2px #4f46e5;
+            border-color: #4f46e5;
+        }
+        
+        .node.level-0 {
+            background-color: #1a1a1a;
+            border: 1px solid #4f46e5;
+            box-shadow: 0 0 25px rgba(79, 70, 229, 0.4);
         }
         
         .node.level-1 {
-            background: #3a3a3a;
+            background-color: #1a1a1a;
         }
         
         .node.level-2 {
-            background: #4a4a4a;
+            background-color: #1a1a1a;
+        }
+        
+        .node .content {
+            padding: 1.5rem;
+        }
+        
+        .node .title {
+            font-weight: 700;
+            font-size: 1.125rem;
+            color: #e5e7eb;
+            margin-bottom: 0.75rem;
+        }
+        
+        .node .content-text {
+            font-size: 0.875rem;
+            color: #9ca3af;
+            line-height: 1.6;
         }
         
         .node input, .node textarea {
             background: transparent;
             border: 1px solid rgba(255,255,255,0.3);
             color: white;
-            padding: 4px;
-            border-radius: 4px;
+            padding: 8px;
+            border-radius: 6px;
             font-size: 14px;
             width: 100%;
-            margin-bottom: 4px;
+            margin-bottom: 8px;
         }
         
         .node input::placeholder, .node textarea::placeholder {
@@ -117,13 +173,17 @@
         
         .tools {
             position: absolute;
-            top: -40px;
-            left: 0;
-            background: #1a1a1a;
+            top: -45px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(26, 26, 26, 0.9);
             border: 1px solid #444444;
-            border-radius: 6px;
-            padding: 4px;
+            border-radius: 8px;
+            padding: 6px;
             display: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            -webkit-backdrop-filter: blur(5px);
+            backdrop-filter: blur(5px);
         }
         
         .node.selected .tools {
@@ -131,27 +191,44 @@
         }
         
         .tools button {
-            background: #10b981;
+            background: #4f46e5;
             color: white;
             border: none;
-            padding: 4px 8px;
-            border-radius: 4px;
+            padding: 6px 12px;
+            border-radius: 6px;
             cursor: pointer;
-            margin-right: 4px;
-            font-size: 12px;
+            margin-right: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .tools button:hover {
+            background: #4338ca;
+            transform: translateY(-2px);
         }
         
         .tools button.delete {
             background: #ef4444;
         }
         
+        .tools button.delete:hover {
+            background: #dc2626;
+        }
+        
         .instructions {
-            background: #1a1a1a;
-            padding: 20px;
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(26, 26, 26, 0.8);
+            padding: 16px;
             border-radius: 8px;
-            margin-top: 16px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.3);
             border: 1px solid #333333;
+            max-width: 300px;
+            z-index: 100;
+            -webkit-backdrop-filter: blur(5px);
+            backdrop-filter: blur(5px);
         }
         
         .instructions h3 {
@@ -171,27 +248,20 @@
         <h1>🧠 AI-Canvas 思维导图演示</h1>
         
         <div class="toolbar">
-            <button onclick="createMindMap()">创建思维导图</button>
-            <button onclick="addRootNode()" id="addRootBtn" disabled>添加根节点</button>
-            <button onclick="addChildNode()" id="addChildBtn" disabled>添加子节点</button>
-            <button onclick="resetView()">重置视图</button>
+            <button onclick="addSystemNode()" id="addSystemBtn" disabled>添加系统节点</button>
             <span id="status" style="margin-left: 16px; color: #cccccc;">请先创建思维导图</span>
         </div>
         
-        <div class="canvas-container">
-            <canvas id="mindmap-canvas" width="1200" height="700"></canvas>
-            <div id="nodes-container" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></div>
+        <div class="canvas-container" id="canvas-container">
+            <canvas id="mindmap-canvas"></canvas>
+            <div id="nodes-container" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: center center; transition: transform 0.2s ease;"></div>
         </div>
         
         <div class="instructions">
             <h3>📖 使用说明</h3>
             <ul>
-                <li><strong>创建思维导图</strong>：点击"创建思维导图"开始，自动进入编辑模式</li>
-                <li><strong>添加节点</strong>：选中节点后点击"添加子节点"，自动进入编辑模式</li>
-                <li><strong>编辑节点</strong>：双击节点或刚创建节点时自动编辑</li>
-                <li><strong>移动节点</strong>：拖拽节点调整位置</li>
-                <li><strong>删除节点</strong>：选中节点后点击红色删除按钮</li>
-                <li><strong>快捷键</strong>：Enter保存编辑，Esc取消编辑</li>
+                <li><strong>添加系统节点</strong>：选中节点后点击"添加系统节点"按钮</li>
+                <li><strong>查看节点</strong>：点击节点可以查看详细内容</li>
             </ul>
         </div>
     </div>
@@ -205,10 +275,47 @@
         let connections = [];
         let nodeCounter = 0;
         
+        // 页面加载完成后自动创建思维导图和根节点
+        window.onload = function() {
+            createMindMap();
+            setTimeout(() => {
+                addRootNode();
+                document.getElementById('addSystemBtn').disabled = false;
+                updateStatus('请点击添加系统节点按钮');
+            }, 500);
+        };
+        
+        // 缩放和拖拽功能
+        let scale = 1;
+        const minScale = 0.5;
+        const maxScale = 2;
+        const scaleStep = 0.1;
+        let canvasOffset = { x: 0, y: 0 };
+        
         // Canvas 相关
         const canvas = document.getElementById('mindmap-canvas');
         const ctx = canvas.getContext('2d');
         const nodesContainer = document.getElementById('nodes-container');
+        
+        // 设置Canvas尺寸
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // 调整canvas位置，使其适应缩放功能
+            canvas.style.position = 'absolute';
+            canvas.style.left = '0';
+            canvas.style.top = '0';
+            canvas.style.zIndex = '0';
+            
+            drawConnections(); // 重绘连接线
+        }
+        
+        // 初始化Canvas尺寸
+        resizeCanvas();
+        
+        // 监听窗口大小变化
+        window.addEventListener('resize', resizeCanvas);
         
         // 创建思维导图
         function createMindMap() {
@@ -218,17 +325,20 @@
                 rootNodeId: null
             };
             
-            // 创建根节点
-            const rootNode = createNode('中心主题', '', 600, 350, 0);
+            // 创建根节点 - 放在画布中心
+            const rootNode = createNode('中心主题', '', window.innerWidth / 2, window.innerHeight / 2, 0);
             mindMapData.rootNodeId = rootNode.id;
             
             selectedNodeId = rootNode.id;
             selectNode(rootNode.id);
             
-            // 直接进入编辑模式
+            // 不进入编辑模式，只选中节点
             setTimeout(() => {
-                editNode(rootNode.id);
+                selectNode(rootNode.id);
             }, 100);
+            
+            // 启用系统节点按钮
+            document.getElementById('addSystemBtn').disabled = false;
             
             updateUI();
             updateStatus('已创建思维导图');
@@ -274,22 +384,21 @@
             nodeEl.style.top = node.y + 'px';
             
             nodeEl.innerHTML = `
-                <div class="tools">
-                    <button onclick="addChildToNode('${node.id}')">+</button>
-                    ${node.level > 0 ? `<button class="delete" onclick="deleteNode('${node.id}')">×</button>` : ''}
+                <div class="tools" style="display: none;">
                 </div>
                 <div class="content">
-                    <div class="title" style="font-weight: bold; margin-bottom: ${node.content ? '4px' : '0'};">
+                    <div class="title">
                         ${node.title}
                     </div>
-                    ${node.content ? `<div class="content-text" style="font-size: 12px; opacity: 0.8;">${node.content}</div>` : ''}
+                    ${node.content ? `<div class="content-text">${node.content}</div>` : ''}
                 </div>
             `;
             
             // 事件监听
             nodeEl.addEventListener('click', () => selectNode(node.id));
-            nodeEl.addEventListener('dblclick', () => editNode(node.id));
-            nodeEl.addEventListener('mousedown', (e) => startDrag(e, node.id));
+            // 禁用编辑和拖拽功能
+            // nodeEl.addEventListener('dblclick', () => editNode(node.id));
+            // nodeEl.addEventListener('mousedown', (e) => startDrag(e, node.id));
             
             nodesContainer.appendChild(nodeEl);
         }
@@ -303,6 +412,10 @@
             
             selectedNodeId = nodeId;
             document.getElementById(nodeId).classList.add('selected');
+            
+            // 启用系统节点按钮
+            document.getElementById('addSystemBtn').disabled = false;
+            
             updateUI();
         }
         
@@ -318,10 +431,10 @@
             
             contentEl.innerHTML = `
                 <input type="text" value="${node.title}" placeholder="节点标题" class="title-input">
-                <textarea placeholder="节点内容" class="content-input">${node.content}</textarea>
-                <div style="margin-top: 8px;">
-                    <button onclick="saveEdit('${nodeId}')" style="background: #10b981; color: white; border: none; padding: 4px 8px; border-radius: 4px; margin-right: 4px;">保存</button>
-                    <button onclick="cancelEdit('${nodeId}')" style="background: #6b7280; color: white; border: none; padding: 4px 8px; border-radius: 4px;">取消</button>
+                <textarea placeholder="节点内容" class="content-input" rows="4">${node.content}</textarea>
+                <div style="margin-top: 12px; display: flex; gap: 8px;">
+                    <button onclick="saveEdit('${nodeId}')" style="background: #4f46e5; color: white; border: none; padding: 8px 16px; border-radius: 6px; flex: 1; font-weight: 500;">保存</button>
+                    <button onclick="cancelEdit('${nodeId}')" style="background: #374151; color: white; border: none; padding: 8px 16px; border-radius: 6px; flex: 1; font-weight: 500;">取消</button>
                 </div>
             `;
             
@@ -371,11 +484,22 @@
             const nodeEl = document.getElementById(nodeId);
             const contentEl = nodeEl.querySelector('.content');
             
+            // 构建图片HTML（如果有图片）
+            let imagesHtml = '';
+            if (node.images && node.images.length > 0) {
+                imagesHtml = `
+                    <div class="node-images" style="display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap;">
+                        ${node.images.map(img => `<img src="${img}" alt="节点图片" style="width: 80px; height: 60px; object-fit: cover; border-radius: 4px;">`).join('')}
+                    </div>
+                `;
+            }
+            
             contentEl.innerHTML = `
-                <div class="title" style="font-weight: bold; margin-bottom: ${node.content ? '4px' : '0'};">
+                <div class="title">
                     ${node.title}
                 </div>
-                ${node.content ? `<div class="content-text" style="font-size: 12px; opacity: 0.8;">${node.content}</div>` : ''}
+                ${imagesHtml}
+                ${node.content ? `<div class="content-text">${node.content}</div>` : ''}
             `;
         }
         
@@ -388,7 +512,7 @@
             nodes = {};
             connections = [];
             
-            const rootNode = createNode('新根节点', '', 600, 350, 0);
+            const rootNode = createNode('企业合规性风险管理', '企业合规性风险管理是现代企业治理的核心组成部分，涉及识别、评估和应对各类法律、监管和内部政策风险的系统性方法。', window.innerWidth / 2, window.innerHeight / 2, 0);
             mindMapData.rootNodeId = rootNode.id;
             
             selectedNodeId = rootNode.id;
@@ -411,26 +535,61 @@
             addChildToNode(selectedNodeId);
         }
         
+        // 添加系统节点（项目合规性风险）
+        function addSystemNode() {
+            if (!selectedNodeId) {
+                alert('请先选择一个节点作为父节点');
+                return;
+            }
+            
+            const parentNode = nodes[selectedNodeId];
+            const childCount = parentNode.children.length;
+            
+            // 计算子节点位置 - 垂直对齐排列
+            const x = parentNode.x + 400; // 增加水平距离，避免重叠
+            const y = parentNode.y + childCount * 300; // 增加垂直间距，避免内容区域重叠
+            
+            // 创建系统节点（项目合规性风险）
+            const childNode = createNode('企业合规性风险概览', '企业在日常运营中面临着多重合规性风险，这些风险源于法律法规、行业标准、内部政策以及社会期望的不断变化。未能有效识别、评估和管理这些风险，可能导致严重的法律后果，包括罚款、诉讼、业务中断，甚至损害企业声誉。本思维导图旨在提供一个全面的框架，帮助企业系统性地梳理和应对各类潜在的合规性挑战，确保业务持续、健康发展。', x, y, parentNode.level + 1, parentNode.id);
+            
+            // 添加图片信息（在updateNodeDisplay中处理）
+            childNode.images = [
+                'https://lh3.googleusercontent.com/aida-public/AB6AXuBjEm67LSe2Zjtarx6J49dYNn1SdIDwjPCrsx69gtoDxzN7ynT-BdExNd8D9FFPexA0mI2KuZTmdacPN0lyMqG9PnBWJMLFbW4do1Ac9sKbuZsuH6jHsZjI6RfnSdNFyBiqUe0zGqEvs9lk5GlAln1eL_-PDIOfak2SDShEU1iUmTqfcMp4rBaEpCPsU67JXO2N9A5O6sXrgSHqJxdKCSQ85bDoods5lttiY1OkLm52As8FN0l3o4hkbqNURhpf03GQPWsyGQhqtwk',
+                'https://lh3.googleusercontent.com/aida-public/AB6AXuCTt6k0SFuoRAzYV6q55QLtl0-Q55lZA9xBgUUpo-cEKdjpw9LVJ2NVSs3T1A_RZ36cP34hAjAU_aGC7OkcwCBE1TTQ0PnGRWZLpdIrE1Dl-d6WzccIqysC9EWFq6N5wfbwTIX9n6Wd4hlK1CLJRfwsegBtZvMP4gTxk4xuga8n_P_jLUusHpBO84kHizpJKtDfwIjwkm9HUj3BGWJjSN4Pi2-mW8ahXJ4JNjCwFhjydPwdOQNaVgwZXVDUiW-kw0Id5hXalao-ej8',
+                'https://lh3.googleusercontent.com/aida-public/AB6AXuBCcXne79Lm_nNIs94OmmuaA6I7cJ07crPGPZ0rgttBPVKWaP3BNMowceDw30-tvKYTNMtjE3Vkh8ldJEzCm0rKOexCt9X-Pqz7LCs-nChOdbBOnIyK19oKXU08pFfJbb9wiiZwLu1USq70qPeosXceKuDmZAmQ-SP0i8IW6p7DMwvahXi2BCqWAca4Rwtdv_JbwXHVMA3vA_3gQkSONMJq2LDFw4R5Z0BocddEk1tjcaCu5M7IogCzrAba_MzMt-dleB9DP7JkwFM'
+            ];
+            
+            selectNode(childNode.id);
+            updateStatus(`已添加系统节点: ${selectedSystemNode.title}`);
+            
+            // 重新排列同级节点，确保固定间距
+            rearrangeSiblingNodes(parentNode.id);
+            
+            // 更新父节点位置，使其水平居中
+            updateParentNodePosition(parentNode.id);
+        }
+        
         // 为指定节点添加子节点
         function addChildToNode(parentId) {
             const parentNode = nodes[parentId];
             const childCount = parentNode.children.length;
             
-            // 计算子节点位置
-            const angle = (childCount * 60) - 30; // 每个子节点间隔60度
-            const distance = 200;
-            const x = parentNode.x + Math.cos((angle * Math.PI) / 180) * distance;
-            const y = parentNode.y + Math.sin((angle * Math.PI) / 180) * distance;
+            // 计算子节点位置 - 垂直对齐排列
+            const x = parentNode.x + 400; // 增加水平距离，避免重叠
+            const y = parentNode.y + childCount * 300; // 增加垂直间距，避免内容区域重叠
             
             const childNode = createNode('新节点', '', x, y, parentNode.level + 1, parentId);
             selectNode(childNode.id);
             
-            // 直接进入编辑模式
+            // 不进入编辑模式，只选中节点
             setTimeout(() => {
-                editNode(childNode.id);
+                selectNode(childNode.id);
             }, 100);
             
             updateStatus('已添加子节点');
+            
+            // 更新父节点位置
+            updateParentNodePosition(parentId);
         }
         
         // 删除节点
@@ -444,6 +603,9 @@
             if (!confirm('确定要删除这个节点吗？这会同时删除所有子节点。')) {
                 return;
             }
+            
+            // 保存父节点ID以便后续更新位置
+            const parentId = node.parentId;
             
             // 递归删除子节点
             function deleteRecursive(id) {
@@ -467,8 +629,8 @@
             }
             
             // 从父节点中移除引用
-            if (node.parentId && nodes[node.parentId]) {
-                nodes[node.parentId].children = nodes[node.parentId].children.filter(id => id !== nodeId);
+            if (parentId && nodes[parentId]) {
+                nodes[parentId].children = nodes[parentId].children.filter(id => id !== nodeId);
             }
             
             deleteRecursive(nodeId);
@@ -477,58 +639,196 @@
                 selectedNodeId = null;
             }
             
+            // 重新排列同级节点并更新父节点位置
+            if (parentId && nodes[parentId]) {
+                rearrangeSiblingNodes(parentId);
+                updateParentNodePosition(parentId);
+            }
+            
             drawConnections();
             updateUI();
             updateStatus('已删除节点');
         }
         
-        // 拖拽功能
-        let isDragging = false;
-        let dragNodeId = null;
-        let dragOffset = { x: 0, y: 0 };
+        // 更新父节点位置，使其位于所有子节点的水平中间位置
+        function updateParentNodePosition(parentId) {
+            const parentNode = nodes[parentId];
+            if (!parentNode || parentNode.children.length === 0) return;
+            
+            // 计算所有子节点的平均X坐标
+            let minX = Infinity;
+            let maxX = -Infinity;
+            
+            parentNode.children.forEach(childId => {
+                const childNode = nodes[childId];
+                if (childNode) {
+                    minX = Math.min(minX, childNode.x);
+                    maxX = Math.max(maxX, childNode.x);
+                }
+            });
+            
+            // 设置父节点的新X坐标（水平居中）
+            if (minX !== Infinity && maxX !== -Infinity) {
+                const newX = minX + (maxX - minX) / 2;
+                
+                // 更新父节点位置
+                parentNode.x = newX;
+                const parentEl = document.getElementById(parentId);
+                if (parentEl) {
+                    parentEl.style.left = newX + 'px';
+                }
+                
+                // 重绘连接线
+                drawConnections();
+                
+                // 如果父节点也有父节点，递归更新上层节点位置
+                if (parentNode.parentId && nodes[parentNode.parentId]) {
+                    updateParentNodePosition(parentNode.parentId);
+                }
+            }
+        }
         
+        // 重新排列同级子节点，确保它们之间有固定间距
+        function rearrangeSiblingNodes(parentId) {
+            const parentNode = nodes[parentId];
+            if (!parentNode || parentNode.children.length <= 1) return;
+            
+            // 获取所有子节点
+            const childNodes = parentNode.children.map(childId => nodes[childId]);
+            
+            // 按照Y坐标排序
+            childNodes.sort((a, b) => a.y - b.y);
+            
+            // 重新设置Y坐标，确保固定间距
+            const verticalSpacing = 300; // 增加垂直间距，避免内容区域重叠
+            
+            childNodes.forEach((childNode, index) => {
+                // 新的Y坐标
+                const newY = parentNode.y + index * verticalSpacing;
+                
+                // 更新节点数据
+                childNode.y = newY;
+                
+                // 更新DOM元素位置
+                const childEl = document.getElementById(childNode.id);
+                if (childEl) {
+                    childEl.style.top = newY + 'px';
+                }
+            });
+            
+            // 重绘连接线
+            drawConnections();
+        }
+        
+        // 节点点击处理
         function startDrag(e, nodeId) {
-            if (isEditing) return;
-            
-            isDragging = true;
-            dragNodeId = nodeId;
-            
-            const nodeEl = document.getElementById(nodeId);
-            const rect = nodeEl.getBoundingClientRect();
-            const containerRect = nodesContainer.getBoundingClientRect();
-            
-            dragOffset.x = e.clientX - rect.left;
-            dragOffset.y = e.clientY - rect.top;
-            
+            // 只处理选择节点
+            selectNode(nodeId);
             e.preventDefault();
         }
         
-        document.addEventListener('mousemove', (e) => {
-            if (!isDragging || !dragNodeId) return;
-            
-            const containerRect = nodesContainer.getBoundingClientRect();
-            const x = e.clientX - containerRect.left - dragOffset.x;
-            const y = e.clientY - containerRect.top - dragOffset.y;
-            
-            // 更新节点位置
-            nodes[dragNodeId].x = Math.max(0, Math.min(1150, x));
-            nodes[dragNodeId].y = Math.max(0, Math.min(650, y));
-            
-            const nodeEl = document.getElementById(dragNodeId);
-            nodeEl.style.left = nodes[dragNodeId].x + 'px';
-            nodeEl.style.top = nodes[dragNodeId].y + 'px';
-            
-            drawConnections();
+        // 添加画布拖拽功能
+        let isDraggingCanvas = false;
+        let lastMousePosition = { x: 0, y: 0 };
+        
+        // 画布拖拽开始
+        document.getElementById('canvas-container').addEventListener('mousedown', (e) => {
+            // 只有点击画布空白区域才启动拖拽
+            if (e.target === canvas || e.target === document.getElementById('canvas-container')) {
+                isDraggingCanvas = true;
+                lastMousePosition.x = e.clientX;
+                lastMousePosition.y = e.clientY;
+                document.getElementById('canvas-container').style.cursor = 'grabbing';
+                e.preventDefault();
+            }
         });
         
-        document.addEventListener('mouseup', () => {
-            isDragging = false;
-            dragNodeId = null;
+        // 画布拖拽移动
+        document.addEventListener('mousemove', (e) => {
+            if (isDraggingCanvas) {
+                const deltaX = e.clientX - lastMousePosition.x;
+                const deltaY = e.clientY - lastMousePosition.y;
+                
+                canvasOffset.x += deltaX;
+                canvasOffset.y += deltaY;
+                
+                // 更新节点容器位置
+                nodesContainer.style.transform = `translate(${canvasOffset.x}px, ${canvasOffset.y}px) scale(${scale})`;
+                
+                // 更新画布位置以匹配节点
+                canvas.style.transform = `translate(${canvasOffset.x}px, ${canvasOffset.y}px)`;
+                
+                lastMousePosition.x = e.clientX;
+                lastMousePosition.y = e.clientY;
+                
+                // 重绘连接线
+                drawConnections();
+            }
         });
+        
+        // 画布拖拽结束
+        document.addEventListener('mouseup', () => {
+            if (isDraggingCanvas) {
+                isDraggingCanvas = false;
+                document.getElementById('canvas-container').style.cursor = 'default';
+            }
+        });
+        
+        // 添加鼠标滚轮缩放
+        document.addEventListener('wheel', (e) => {
+            if (e.ctrlKey) {
+                e.preventDefault();
+                
+                // 确定缩放方向
+                const delta = e.deltaY > 0 ? -scaleStep : scaleStep;
+                const newScale = Math.max(minScale, Math.min(maxScale, scale + delta));
+                
+                // 应用缩放
+                applyZoom(newScale);
+            }
+        }, { passive: false });
+        
+        // 添加缩放按钮到工具栏
+        const toolbar = document.querySelector('.toolbar');
+        const zoomControls = document.createElement('div');
+        zoomControls.className = 'zoom-controls';
+        zoomControls.innerHTML = `
+            <button id="zoomInBtn" class="tool-btn">放大</button>
+            <button id="zoomOutBtn" class="tool-btn">缩小</button>
+            <button id="resetZoomBtn" class="tool-btn">重置缩放</button>
+        `;
+        toolbar.appendChild(zoomControls);
+        
+        // 缩放按钮事件
+        document.getElementById('zoomInBtn').addEventListener('click', () => {
+            const newScale = Math.min(maxScale, scale + scaleStep);
+            applyZoom(newScale);
+        });
+        
+        document.getElementById('zoomOutBtn').addEventListener('click', () => {
+            const newScale = Math.max(minScale, scale - scaleStep);
+            applyZoom(newScale);
+        });
+        
+        document.getElementById('resetZoomBtn').addEventListener('click', () => {
+            applyZoom(1);
+        });
+        
+        // 应用缩放
+        function applyZoom(newScale) {
+            scale = newScale;
+            nodesContainer.style.transform = `translate(${canvasOffset.x}px, ${canvasOffset.y}px) scale(${scale})`;
+            nodesContainer.style.transformOrigin = 'center center';
+            updateStatus(`缩放比例: ${Math.round(scale * 100)}%`);
+            drawConnections();
+        }
         
         // 绘制连接线
         function drawConnections() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(canvasOffset.x, canvasOffset.y);
+            ctx.scale(scale, scale);
             
             connections.forEach(conn => {
                 const fromNode = nodes[conn.from];
@@ -536,30 +836,43 @@
                 
                 if (!fromNode || !toNode) return;
                 
-                const fromX = fromNode.x + 60; // 节点中心
-                const fromY = fromNode.y + 25;
-                const toX = toNode.x + 60;
-                const toY = toNode.y + 25;
+                // 获取节点元素以计算实际宽度
+                const fromNodeEl = document.getElementById(conn.from);
+                const toNodeEl = document.getElementById(conn.to);
+                
+                if (!fromNodeEl || !toNodeEl) return;
+                
+                // 父节点右侧连接点
+                const fromNodeWidth = fromNodeEl.offsetWidth;
+                const fromX = fromNode.x + fromNodeWidth; // 连接右侧
+                const fromY = fromNode.y + fromNodeEl.offsetHeight / 2; // 垂直居中
+                
+                // 子节点左侧连接点
+                const toX = toNode.x; // 连接左侧
+                const toY = toNode.y + toNodeEl.offsetHeight / 2; // 垂直居中
                 
                 // 绘制连接线
                 ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 1.5 / scale; // 根据缩放调整线条粗细
                 ctx.beginPath();
                 
-                // 绘制曲线
+                // 绘制曲线 - 反向弯曲
                 const midX = (fromX + toX) / 2;
                 const midY = (fromY + toY) / 2;
                 const angle = Math.atan2(toY - fromY, toX - fromX);
-                const controlOffset = Math.sqrt(Math.pow(toX - fromX, 2) + Math.pow(toY - fromY, 2)) * 0.2;
-                const controlX = midX + Math.cos(angle + Math.PI / 2) * controlOffset;
-                const controlY = midY + Math.sin(angle + Math.PI / 2) * controlOffset;
+                const distance = Math.sqrt(Math.pow(toX - fromX, 2) + Math.pow(toY - fromY, 2));
+                const controlOffset = distance * 0.2;
+                
+                // 反向弯曲 - 使用负值改变弯曲方向
+                const controlX = midX - Math.cos(angle + Math.PI / 2) * controlOffset;
+                const controlY = midY - Math.sin(angle + Math.PI / 2) * controlOffset;
                 
                 ctx.moveTo(fromX, fromY);
                 ctx.quadraticCurveTo(controlX, controlY, toX, toY);
                 ctx.stroke();
                 
                 // 绘制箭头
-                const arrowSize = 8;
+                const arrowSize = 6; // 稍微小一点的箭头
                 const arrowAngle = Math.PI / 6;
                 const arrowX1 = toX - arrowSize * Math.cos(angle - arrowAngle);
                 const arrowY1 = toY - arrowSize * Math.sin(angle - arrowAngle);
@@ -574,6 +887,8 @@
                 ctx.closePath();
                 ctx.fill();
             });
+            
+            ctx.restore(); // 恢复画布状态
         }
         
         // 重置视图
@@ -582,8 +897,8 @@
             
             const rootNode = nodes[mindMapData.rootNodeId];
             if (rootNode) {
-                rootNode.x = 600;
-                rootNode.y = 350;
+                rootNode.x = window.innerWidth / 2;
+                rootNode.y = window.innerHeight / 2;
                 updateNodeDisplay(mindMapData.rootNodeId);
                 const nodeEl = document.getElementById(mindMapData.rootNodeId);
                 nodeEl.style.left = rootNode.x + 'px';
@@ -597,8 +912,7 @@
             const hasMap = mindMapData !== null;
             const hasSelection = selectedNodeId !== null;
             
-            document.getElementById('addRootBtn').disabled = !hasMap;
-            document.getElementById('addChildBtn').disabled = !hasSelection;
+            document.getElementById('addSystemBtn').disabled = !hasSelection;
         }
         
         // 更新状态显示

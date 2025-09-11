@@ -31,6 +31,7 @@ import ViewportController from './ViewportController';
 const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
   width = 1200,
   height = 800,
+  fullscreen = false,
   showGrid = true,
   onNodeSelect,
   onNodeEdit,
@@ -40,6 +41,37 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState<Point2D>({ x: 0, y: 0 });
   const [lastTouchDistance, setLastTouchDistance] = useState<number>(0);
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+
+  // 计算画布尺寸
+  const calculateCanvasSize = useCallback(() => {
+    if (fullscreen) {
+      setCanvasSize({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    } else {
+      setCanvasSize({
+        width: typeof width === 'string' ? 1200 : width,
+        height: typeof height === 'string' ? 800 : height,
+      });
+    }
+  }, [fullscreen, width, height]);
+
+  // 监听窗口尺寸变化
+  useEffect(() => {
+    calculateCanvasSize();
+    
+    if (fullscreen) {
+      const handleResize = () => calculateCanvasSize();
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }
+  }, [calculateCanvasSize, fullscreen]);
+
+  // 获取实际使用的尺寸
+  const actualWidth = fullscreen ? canvasSize.width : (typeof width === 'string' ? 1200 : width);
+  const actualHeight = fullscreen ? canvasSize.height : (typeof height === 'string' ? 800 : height);
 
   const {
     mindMapData,
@@ -113,8 +145,8 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
     
     // 计算缩放中心点
     const rect = canvasRef.current?.getBoundingClientRect();
-    const centerX = rect ? e.clientX - rect.left : width / 2;
-    const centerY = rect ? e.clientY - rect.top : height / 2;
+    const centerX = rect ? e.clientX - rect.left : actualWidth / 2;
+    const centerY = rect ? e.clientY - rect.top : actualHeight / 2;
     
     updateViewport({ zoom: newZoom });
     
@@ -123,7 +155,7 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
       factor: newZoom,
       center: { x: centerX, y: centerY }
     });
-  }, [viewport.zoom, updateViewport, onCanvasEvent, width, height]);
+  }, [viewport.zoom, updateViewport, onCanvasEvent, actualWidth, actualHeight]);
 
   // 触摸设备支持
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
@@ -251,14 +283,18 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
     return (
       <div
         style={{
-          width,
-          height,
+          width: actualWidth,
+          height: actualHeight,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: '#000000',
-          border: '2px dashed #444444',
-          borderRadius: '8px',
+          border: fullscreen ? 'none' : '2px dashed #444444',
+          borderRadius: fullscreen ? '0' : '8px',
+          position: fullscreen ? 'fixed' : 'relative',
+          top: fullscreen ? 0 : 'auto',
+          left: fullscreen ? 0 : 'auto',
+          zIndex: fullscreen ? 0 : 'auto',
         }}
       >
         <div style={{ textAlign: 'center', color: '#cccccc' }}>
@@ -270,13 +306,16 @@ const MindMapCanvas: React.FC<MindMapCanvasProps> = ({
   }
 
   const canvasStyle: React.CSSProperties = {
-    width,
-    height,
-    position: 'relative',
+    width: actualWidth,
+    height: actualHeight,
+    position: fullscreen ? 'fixed' : 'relative',
+    top: fullscreen ? 0 : 'auto',
+    left: fullscreen ? 0 : 'auto',
+    zIndex: fullscreen ? 0 : 'auto',
     overflow: 'hidden',
     backgroundColor: '#000000',
-    border: '1px solid #333333',
-    borderRadius: '8px',
+    border: fullscreen ? 'none' : '1px solid #333333',
+    borderRadius: fullscreen ? '0' : '8px',
     cursor: isPanning ? 'grabbing' : 'grab',
     touchAction: 'none', // 防止触摸设备的默认行为
   };

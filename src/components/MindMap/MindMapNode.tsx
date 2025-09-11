@@ -40,6 +40,7 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [localTitle, setLocalTitle] = useState(node.title);
   const [localContent, setLocalContent] = useState(node.content);
+  const [isHovered, setIsHovered] = useState(false);
   
   const nodeRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
@@ -69,34 +70,39 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
       top: node.y,
       width: node.width,
       minHeight: node.height,
-      backgroundColor: node.style.backgroundColor,
-      border: `${node.style.borderWidth}px solid ${node.style.borderColor}`,
-      borderRadius: node.style.borderRadius,
+      backgroundColor: '#1a1a1a', // 统一深色背景
+      border: `1px solid ${(isSelected || isHovered) ? '#4f46e5' : '#333'}`, // 更细的边框，悬停/选中时变蓝
+      borderRadius: '1rem', // 更大的圆角
       padding: node.style.padding,
       color: node.style.textColor,
       fontSize: node.style.fontSize,
       fontFamily: node.style.fontFamily,
-      cursor: isDragging ? 'grabbing' : (interactive ? 'grab' : 'default'),
+      cursor: isDragging ? 'grabbing' : (interactive ? 'pointer' : 'default'),
       userSelect: 'none',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'center',
       alignItems: 'center',
       textAlign: 'center',
-      transition: isSelected ? 'none' : 'box-shadow 0.2s ease, transform 0.2s ease',
-      boxShadow: isSelected 
-        ? '0 0 0 2px #3b82f6, 0 4px 12px rgba(59, 130, 246, 0.3)' 
-        : '0 2px 4px rgba(0,0,0,0.1)',
+      transition: 'all 0.3s ease', // 统一的过渡动画
+      transform: isHovered && !isDragging && !isEditing ? 'translateY(-5px)' : 'translateY(0)', // 悬停上移效果
       zIndex: isSelected ? 10 : 1,
     };
 
-    // 添加悬停效果
-    if (interactive && !isEditing) {
-      baseStyle.transform = isSelected ? 'scale(1.02)' : 'scale(1)';
+    // 设置阴影效果
+    if (isSelected) {
+      // 选中状态：蓝色光晕效果
+      baseStyle.boxShadow = '0 0 25px rgba(79, 70, 229, 0.4)';
+    } else if (isHovered && !isDragging && !isEditing) {
+      // 悬停状态：增强阴影
+      baseStyle.boxShadow = '0px 6px 8px rgba(0, 0, 0, 0.6), 0px 12px 24px rgba(0, 0, 0, 0.3)';
+    } else {
+      // 默认状态：基础多重阴影
+      baseStyle.boxShadow = '0px 4px 6px rgba(0, 0, 0, 0.5), 0px 10px 20px rgba(0, 0, 0, 0.2)';
     }
 
     return baseStyle;
-  }, [node, isSelected, isDragging, isEditing, interactive]);
+  }, [node, isSelected, isHovered, isDragging, isEditing, interactive]);
 
   // 拖拽处理
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -132,6 +138,17 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
       };
     }
   }, [isDragging, dragStart]);
+
+  // 鼠标悬停事件处理
+  const handleMouseEnter = () => {
+    if (interactive && !isEditing && !isDragging) {
+      setIsHovered(true);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+  };
 
   // 双击编辑
   const handleDoubleClick = () => {
@@ -189,7 +206,9 @@ const MindMapNode: React.FC<MindMapNodeProps> = ({
       style={nodeStyle}
       onMouseDown={handleMouseDown}
       onDoubleClick={handleDoubleClick}
-      className={`mind-map-node ${isSelected ? 'selected' : ''} ${isEditing ? 'editing' : ''}`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className={`mind-map-node ${isSelected ? 'selected' : ''} ${isEditing ? 'editing' : ''} ${isHovered ? 'hovered' : ''}`}
     >
       {/* 节点工具栏 */}
       <NodeToolbar

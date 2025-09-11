@@ -118,8 +118,9 @@ export type CanvasEvent =
 
 // 组件接口定义
 export interface MindMapCanvasProps {
-  width?: number;
-  height?: number;
+  width?: number | string;
+  height?: number | string;
+  fullscreen?: boolean;
   showGrid?: boolean;
   onNodeSelect?: (nodeId: string | null) => void;
   onNodeEdit?: (nodeId: string) => void;
